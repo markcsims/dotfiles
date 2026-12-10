@@ -1,0 +1,21 @@
+# Completion definitions (fpath) and compinit -- keep these first
+zsh-users/zsh-completions kind:fpath
+mattmc3/ez-compinit
+
+# oh-my-zsh lib files
+ohmyzsh/ohmyzsh path:lib/git.zsh
+ohmyzsh/ohmyzsh path:lib/directories.zsh
+ohmyzsh/ohmyzsh path:lib/theme-and-appearance.zsh
+ohmyzsh/ohmyzsh path:lib/functions.zsh
+
+# oh-my-zsh plugins
+ohmyzsh/ohmyzsh path:plugins/git
+ohmyzsh/ohmyzsh path:plugins/brew
+ohmyzsh/ohmyzsh path:plugins/node
+ohmyzsh/ohmyzsh path:plugins/docker
+ohmyzsh/ohmyzsh path:plugins/docker-compose
+ohmyzsh/ohmyzsh path:plugins/macos
+
+# zsh-users plugins (syntax highlighting must be last)
+zsh-users/zsh-autosuggestions
+zsh-users/zsh-syntax-highlighting
