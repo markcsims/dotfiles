@@ -1,7 +1,7 @@
 # ~/.config/starship.toml
 
 format = """
-$hostname$directory
+$hostname$directory$fill$time
 $git_branch$git_status
 $status$character"""
 
@@ -41,3 +41,12 @@ map_symbol = true
 [hostname]
 ssh_only = true
 format = "[ssh](bold red) "
+
+[time]
+disabled = false
+format = "[$time]($style)"
+time_format = "%a %d %b %H:%M:%S"
+style = "dimmed"
+
+[fill]
+symbol = " "
