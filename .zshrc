@@ -52,8 +52,8 @@ export VISUAL=nvim
 # $(prompt_segment white white "")$(prompt_end) '
 
 # History
-HISTSIZE=10000
-SAVEHIST=10000
+HISTSIZE=100000
+SAVEHIST=100000
 [[ -n "$HISTFILE" ]] || HISTFILE="$HOME/.zsh_history"
 setopt share_history
 setopt hist_ignore_dups
