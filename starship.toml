@@ -2,7 +2,7 @@
 
 format = """
 $hostname$directory$fill$time
-$git_branch$git_status
+$git_branch$git_status $nodejs
 $status$character"""
 
 add_newline = true
@@ -50,3 +50,7 @@ style = "dimmed"
 
 [fill]
 symbol = " "
+
+[nodejs]
+format = 'via [🤖 $version](bold green) '
+
