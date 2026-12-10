@@ -99,4 +99,32 @@ if (( $+commands[wizcli] )); then
   complete -o nospace -C wizcli wizcli
 fi
 
-eval "$(starship init zsh)"
+# Starship: cached init script, regenerated when the starship binary is newer
+() {
+  local cache=${XDG_CACHE_HOME:-$HOME/.cache}/zsh/starship-init.zsh
+  local bin=/opt/homebrew/bin/starship
+  [[ -x $bin ]] || bin=${commands[starship]}
+  if [[ ! -s $cache || $bin -nt $cache ]]; then
+    mkdir -p $cache:h
+    "$bin" init zsh >| $cache.tmp.$$ && mv -f $cache.tmp.$$ $cache
+  fi
+  source $cache
+}
+
+# compinit: full run (with security check) at most once a day, otherwise compinit -C
+run-compinit() {
+  emulate -L zsh
+  setopt local_options extended_glob
+  local zcompdump=${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump
+  [[ -d $zcompdump:h ]] || mkdir -p $zcompdump:h
+  if [[ $1 == (-f|--force) ]]; then
+    shift
+    [[ -r $zcompdump ]] && rm -f -- $zcompdump
+  fi
+  if [[ -n $zcompdump(#qNmh-24) ]]; then
+    compinit -C -d $zcompdump
+  else
+    compinit -d $zcompdump
+    touch $zcompdump
+  fi
+}
