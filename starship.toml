@@ -17,3 +17,36 @@ format = "[$path]($style) "
 symbol = ""
 format = "[‹ ](white)[$branch](bold yellow)"
 
+[git_status]
+# Same symbols and colours as the old oh-my-zsh "mortalit" theme
+format = "( $ahead_behind$staged$modified$untracked$conflicted)[ ›](bold white) "
+ahead = "[↑](bold purple)"
+behind = "[↓](bold green)"
+diverged = "[↑](bold purple)[↓](bold green)"
+up_to_date = ""
+staged = "[●](bold green)"
+modified = "[●](bold red)"
+untracked = "[●](bold white)"
+conflicted = "[✕](bold red)"
+
+[character]
+success_symbol = "[▶](bold green) "
+error_symbol = "[▶](bold red) "
+
+[status]
+disabled = false
+format = "[$status](bold red) "
+map_symbol = true
+
+[hostname]
+ssh_only = true
+format = "[ssh](bold red) "
+
+[time]
+disabled = false
+format = "[$time]($style)"
+time_format = "%a %d %b %H:%M:%S"
+style = "dimmed"
+
+[fill]
+symbol = " "
