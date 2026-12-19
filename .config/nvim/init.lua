@@ -130,6 +130,8 @@ require('lazy').setup({
   { 'hrsh7th/cmp-nvim-lsp' },
   {
     'zbirenbaum/copilot.lua',
+    -- Create ~/.config/nvim/.no-copilot to disable Copilot on a machine
+    cond = function() return vim.uv.fs_stat(vim.fn.stdpath('config') .. '/.no-copilot') == nil end,
     cmd = 'Copilot',
     event = 'InsertEnter',
     config = function()
@@ -390,8 +392,8 @@ map('n', '<Leader>rn', vim.lsp.buf.rename, { desc = 'Rename symbol' })
 map('n', '<Leader>ca', vim.lsp.buf.code_action, { desc = 'Code actions' })
 map('n', '<Leader>d', vim.diagnostic.open_float, { desc = 'Show diagnostics' })
 
--- Inlay hints
-vim.lsp.inlay_hint.enable(true)
+-- Inlay hints (off by default; <leader>ih toggles)
+vim.lsp.inlay_hint.enable(false)
 map('n', '<Leader>ih', function()
   vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled())
 end, { desc = 'Toggle inlay hints' })
