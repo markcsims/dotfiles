@@ -217,62 +217,61 @@ require('conform').setup({
 -- Trouble setup for diagnostics
 require('trouble').setup {}
 
-local lspconfig = require('lspconfig')
 local capabilities = require('cmp_nvim_lsp').default_capabilities()
+
+-- Shared defaults for every language server
+vim.lsp.config('*', { capabilities = capabilities })
 
 -- TypeScript/JavaScript LSP with enhanced settings
 if vim.fn.executable('typescript-language-server') == 1 then
-  local ts_setup = function(server)
-    server.setup {
-      capabilities = capabilities,
-      settings = {
-        typescript = {
-          inlayHints = {
-            includeInlayParameterNameHints = 'all',
-            includeInlayFunctionParameterTypeHints = true,
-            includeInlayVariableTypeHints = true,
-            includeInlayPropertyDeclarationTypeHints = true,
-          },
-        },
-        javascript = {
-          inlayHints = {
-            includeInlayParameterNameHints = 'all',
-            includeInlayFunctionParameterTypeHints = true,
-            includeInlayVariableTypeHints = true,
-            includeInlayPropertyDeclarationTypeHints = true,
-          },
+  vim.lsp.config('ts_ls', {
+    settings = {
+      typescript = {
+        inlayHints = {
+          includeInlayParameterNameHints = 'all',
+          includeInlayFunctionParameterTypeHints = true,
+          includeInlayVariableTypeHints = true,
+          includeInlayPropertyDeclarationTypeHints = true,
         },
       },
-    }
-  end
-  if lspconfig.ts_ls then
-    ts_setup(lspconfig.ts_ls)
-  elseif lspconfig.tsserver then
-    ts_setup(lspconfig.tsserver)
-  end
+      javascript = {
+        inlayHints = {
+          includeInlayParameterNameHints = 'all',
+          includeInlayFunctionParameterTypeHints = true,
+          includeInlayVariableTypeHints = true,
+          includeInlayPropertyDeclarationTypeHints = true,
+        },
+      },
+    },
+  })
+  vim.lsp.enable('ts_ls')
 end
 
 -- ESLint LSP
 if vim.fn.executable('vscode-eslint-language-server') == 1 then
-  lspconfig.eslint.setup {
-    capabilities = capabilities,
-    on_attach = function(client, bufnr)
-      vim.api.nvim_create_autocmd('BufWritePre', {
-        buffer = bufnr,
-        command = 'EslintFixAll',
-      })
+  -- Fix all ESLint problems on save (LspAttach keeps lspconfig's own eslint on_attach,
+  -- which defines the LspEslintFixAll command)
+  vim.api.nvim_create_autocmd('LspAttach', {
+    callback = function(args)
+      local client = vim.lsp.get_client_by_id(args.data.client_id)
+      if client and client.name == 'eslint' then
+        vim.api.nvim_create_autocmd('BufWritePre', {
+          buffer = args.buf,
+          command = 'LspEslintFixAll',
+        })
+      end
     end,
-  }
+  })
+  vim.lsp.enable('eslint')
 end
 
 -- LSP setup with availability checks
 if vim.fn.executable('lua-language-server') == 1 then
-  lspconfig.lua_ls.setup { capabilities = capabilities }
+  vim.lsp.enable('lua_ls')
 end
 
 if vim.fn.executable('gopls') == 1 then
-  lspconfig.gopls.setup {
-    capabilities = capabilities,
+  vim.lsp.config('gopls', {
     settings = {
       gopls = {
         analyses = {
@@ -297,7 +296,8 @@ if vim.fn.executable('gopls') == 1 then
         },
       },
     },
-  }
+  })
+  vim.lsp.enable('gopls')
 end
 
 local cmp = require('cmp')
