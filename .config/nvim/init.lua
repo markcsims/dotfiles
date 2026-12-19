@@ -133,7 +133,21 @@ require('lazy').setup({
     cmd = 'Copilot',
     event = 'InsertEnter',
     config = function()
-      require('copilot').setup({})
+      require('copilot').setup({
+        panel = { enabled = false },
+        suggestion = {
+          enabled = true,
+          auto_trigger = true,
+          keymap = {
+            accept = '<M-l>',
+            accept_word = '<M-w>',
+            accept_line = '<M-j>',
+            next = '<M-]>',
+            prev = '<M-[>',
+            dismiss = '<C-]>',
+          },
+        },
+      })
     end,
   },
   {
@@ -145,13 +159,6 @@ require('lazy').setup({
       'hrsh7th/cmp-cmdline',
       { 'L3MON4D3/LuaSnip', build = 'make install_jsregexp' },
       'saadparwaiz1/cmp_luasnip',
-      {
-        'zbirenbaum/copilot-cmp',
-        dependencies = { 'zbirenbaum/copilot.lua' },
-        config = function()
-          require('copilot_cmp').setup()
-        end,
-      },
     },
     config = function()
       local cmp = require('cmp')
@@ -174,13 +181,20 @@ require('lazy').setup({
           ['<S-Tab>'] = cmp.mapping.select_prev_item(),
         }),
         sources = cmp.config.sources({
-          { name = 'copilot' },
           { name = 'nvim_lsp' },
         }, {
           { name = 'buffer' },
           { name = 'path' },
         }),
       })
+
+      -- Hide Copilot ghost text while the completion menu is open
+      cmp.event:on('menu_opened', function()
+        vim.b.copilot_suggestion_hidden = true
+      end)
+      cmp.event:on('menu_closed', function()
+        vim.b.copilot_suggestion_hidden = false
+      end)
     end,
   },
 
