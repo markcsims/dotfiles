@@ -8,109 +8,308 @@ if not vim.uv.fs_stat(lazypath) then
 end
 vim.opt.rtp:prepend(lazypath)
 
--- Ensure NVM node binaries are in PATH for LSP servers
-local function add_nvm_to_path()
-  -- Try to get node path from the shell environment
-  local node_bin = vim.fn.system('which node 2>/dev/null'):gsub('\n', '')
-  if node_bin ~= '' and vim.fn.executable(node_bin) == 1 then
-    local node_dir = vim.fn.fnamemodify(node_bin, ':h')
-    if not string.find(vim.env.PATH, node_dir, 1, true) then
-      vim.env.PATH = node_dir .. ':' .. vim.env.PATH
-    end
-  end
-end
-add_nvm_to_path()
-
 require('lazy').setup({
   -- Colorschemes & UI
-  { 'EdenEast/nightfox.nvim' },
-  { 'nvim-tree/nvim-tree.lua' },
-  { 'nvim-lualine/lualine.nvim' },
-  { 'tpope/vim-surround' },
-  { 'tpope/vim-repeat' },
-  { 'tpope/vim-fugitive' },
-  { 'matze/vim-move' },
+  { 'EdenEast/nightfox.nvim', lazy = false, priority = 1000 },
+  {
+    'nvim-lualine/lualine.nvim',
+    lazy = false,
+    dependencies = { 'nvim-tree/nvim-web-devicons' },
+    opts = {
+      options = {
+        theme = 'nightfox',
+        section_separators = { '', '' },
+        component_separators = { '', '' },
+        icons_enabled = true,
+        globalstatus = true,
+      },
+      sections = {
+        lualine_a = { 'mode' },
+        lualine_b = { 'branch', 'diff', 'diagnostics' },
+        lualine_c = { { 'filename', path = 1 } },
+        lualine_x = { 'encoding', 'fileformat', 'filetype' },
+        lualine_y = { 'progress' },
+        lualine_z = { 'location' },
+      },
+      tabline = {},
+      extensions = { 'nvim-tree', 'quickfix', 'fugitive' },
+    },
+  },
+  {
+    'nvim-tree/nvim-tree.lua',
+    cmd = { 'NvimTreeToggle', 'NvimTreeOpen', 'NvimTreeFocus', 'NvimTreeFindFile' },
+    keys = {
+      { '<C-n>', '<cmd>NvimTreeToggle<CR>', desc = 'Toggle file tree' },
+    },
+    opts = {},
+  },
+  {
+    'akinsho/bufferline.nvim',
+    version = '*',
+    event = 'VeryLazy',
+    dependencies = { 'nvim-tree/nvim-web-devicons' },
+    keys = {
+      { '<S-h>', '<cmd>BufferLineCyclePrev<CR>', desc = 'Previous buffer' },
+      { '<S-l>', '<cmd>BufferLineCycleNext<CR>', desc = 'Next buffer' },
+    },
+    opts = {},
+  },
+  { 'tpope/vim-surround', event = 'VeryLazy' },
+  { 'tpope/vim-repeat', event = 'VeryLazy' },
+  {
+    'tpope/vim-fugitive',
+    cmd = { 'Git', 'G', 'Gdiffsplit', 'Gvdiffsplit', 'Gread', 'Gwrite', 'Ggrep', 'GMove', 'GDelete', 'GBrowse', 'Gclog' },
+  },
+  { 'matze/vim-move', event = 'VeryLazy' },
+  {
+    'lewis6991/gitsigns.nvim',
+    event = { 'BufReadPre', 'BufNewFile' },
+    opts = {
+      on_attach = function(bufnr)
+        local gs = require('gitsigns')
+        local function bmap(mode, lhs, rhs, desc)
+          vim.keymap.set(mode, lhs, rhs, { buffer = bufnr, desc = desc })
+        end
+
+        bmap('n', ']h', function()
+          if vim.wo.diff then
+            vim.cmd.normal({ ']c', bang = true })
+          else
+            gs.nav_hunk('next')
+          end
+        end, 'Next git hunk')
+
+        bmap('n', '[h', function()
+          if vim.wo.diff then
+            vim.cmd.normal({ '[c', bang = true })
+          else
+            gs.nav_hunk('prev')
+          end
+        end, 'Previous git hunk')
+
+        bmap('n', '<Leader>hs', gs.stage_hunk, 'Stage hunk')
+        bmap('n', '<Leader>hr', gs.reset_hunk, 'Reset hunk')
+        bmap('v', '<Leader>hs', function()
+          gs.stage_hunk({ vim.fn.line('.'), vim.fn.line('v') })
+        end, 'Stage selected hunk')
+        bmap('v', '<Leader>hr', function()
+          gs.reset_hunk({ vim.fn.line('.'), vim.fn.line('v') })
+        end, 'Reset selected hunk')
+        bmap('n', '<Leader>hp', gs.preview_hunk, 'Preview hunk')
+        bmap('n', '<Leader>hb', function()
+          gs.blame_line({ full = true })
+        end, 'Blame line')
+      end,
+    },
+  },
+  {
+    'folke/which-key.nvim',
+    event = 'VeryLazy',
+    opts = {
+      preset = 'modern',
+      spec = {
+        { '<Leader>h', group = 'Git hunks' },
+        { '<Leader>i', group = 'Inlay hints' },
+        { '<Leader>t', group = 'Tabs' },
+        { '<Leader>x', group = 'Trouble' },
+      },
+    },
+    keys = {
+      {
+        '<Leader>?',
+        function()
+          require('which-key').show({ global = false })
+        end,
+        desc = 'Buffer local keymaps (which-key)',
+      },
+    },
+  },
+
   -- LSP and completion
   { 'neovim/nvim-lspconfig' },
-  { 'hrsh7th/nvim-cmp' },
   { 'hrsh7th/cmp-nvim-lsp' },
-  { 'hrsh7th/cmp-buffer' },
-  { 'hrsh7th/cmp-path' },
-  { 'hrsh7th/cmp-cmdline' },
-  { 'L3MON4D3/LuaSnip', build = 'make install_jsregexp', lazy = true },
-  { 'saadparwaiz1/cmp_luasnip', lazy = true },
-  { 'zbirenbaum/copilot.lua', cmd = 'Copilot', event = 'InsertEnter', config = function() require('copilot').setup({}) end },
-  { 'zbirenbaum/copilot-cmp', config = function() require('copilot_cmp').setup() end },
-  -- TypeScript/JavaScript enhancements
-  { 'windwp/nvim-autopairs', event = 'InsertEnter', config = function() require('nvim-autopairs').setup({}) end },
-  { 'windwp/nvim-ts-autotag', config = function() require('nvim-ts-autotag').setup({}) end },
-  { 'JoosepAlviste/nvim-ts-context-commentstring' },
-  { 'numToStr/Comment.nvim', config = function() require('Comment').setup({
-    pre_hook = require('ts_context_commentstring.integrations.comment_nvim').create_pre_hook(),
-  }) end },
-  { 'folke/trouble.nvim', dependencies = { 'nvim-tree/nvim-web-devicons' } },
-  { 'stevearc/conform.nvim' },
-  -- Neovim native plugins
-  { 'akinsho/bufferline.nvim', version = "*", dependencies = 'nvim-tree/nvim-web-devicons' },
-  { 'nvim-lua/plenary.nvim' },
-  { 'nvim-telescope/telescope.nvim' },
   {
-      'nvim-treesitter/nvim-treesitter',
-      branch = 'main',
-      lazy = false,
-      build = ':TSUpdate',
-      config = function()
-        -- On the 'main' branch, setup() only takes install_dir; highlighting
-        -- and indent are enabled per buffer below. Parsers need tree-sitter-cli.
-        local ts = require('nvim-treesitter')
-        ts.install({
-          "bash", "css", "dockerfile", "go", "gomod", "gosum", "gowork",
-          "gitignore", "git_rebase", "graphql", "html", "javascript",
-          "jsdoc", "json", "lua", "markdown", "markdown_inline", "regex",
-          "scss", "tsx", "typescript", "vim", "yaml"
-        })
+    'zbirenbaum/copilot.lua',
+    cmd = 'Copilot',
+    event = 'InsertEnter',
+    config = function()
+      require('copilot').setup({})
+    end,
+  },
+  {
+    'hrsh7th/nvim-cmp',
+    event = 'InsertEnter',
+    dependencies = {
+      'hrsh7th/cmp-buffer',
+      'hrsh7th/cmp-path',
+      'hrsh7th/cmp-cmdline',
+      { 'L3MON4D3/LuaSnip', build = 'make install_jsregexp' },
+      'saadparwaiz1/cmp_luasnip',
+      {
+        'zbirenbaum/copilot-cmp',
+        dependencies = { 'zbirenbaum/copilot.lua' },
+        config = function()
+          require('copilot_cmp').setup()
+        end,
+      },
+    },
+    config = function()
+      local cmp = require('cmp')
+      local luasnip_ok, luasnip = pcall(require, 'luasnip')
 
-        vim.api.nvim_create_autocmd('FileType', {
-          callback = function(args)
-            if pcall(vim.treesitter.start, args.buf) then
-              vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+      cmp.setup({
+        snippet = {
+          expand = function(args)
+            if luasnip_ok then
+              luasnip.lsp_expand(args.body)
             end
           end,
-        })
-      end
-   },
-})
+        },
+        mapping = cmp.mapping.preset.insert({
+          ['<C-b>'] = cmp.mapping.scroll_docs(-4),
+          ['<C-f>'] = cmp.mapping.scroll_docs(4),
+          ['<C-Space>'] = cmp.mapping.complete(),
+          ['<CR>'] = cmp.mapping.confirm({ select = true }),
+          ['<Tab>'] = cmp.mapping.select_next_item(),
+          ['<S-Tab>'] = cmp.mapping.select_prev_item(),
+        }),
+        sources = cmp.config.sources({
+          { name = 'copilot' },
+          { name = 'nvim_lsp' },
+        }, {
+          { name = 'buffer' },
+          { name = 'path' },
+        }),
+      })
+    end,
+  },
 
-require('nvim-tree').setup {}
-require('bufferline').setup {}
-require('lualine').setup {
-  options = {
-    theme = 'nightfox',
-    section_separators = {'', ''},
-    component_separators = {'', ''},
-    icons_enabled = true,
-    globalstatus = true,
+  -- TypeScript/JavaScript enhancements
+  {
+    'windwp/nvim-autopairs',
+    event = 'InsertEnter',
+    opts = {},
   },
-  sections = {
-    lualine_a = {'mode'},
-    lualine_b = {'branch', 'diff', 'diagnostics'},
-    lualine_c = { {'filename', path = 1 } },
-    lualine_x = {'encoding', 'fileformat', 'filetype'},
-    lualine_y = {'progress'},
-    lualine_z = {'location'}
+  {
+    'windwp/nvim-ts-autotag',
+    event = 'InsertEnter',
+    opts = {},
   },
-  tabline = {},
-  extensions = {'nvim-tree', 'quickfix', 'fugitive'}
-}
+  { 'JoosepAlviste/nvim-ts-context-commentstring', lazy = true },
+  {
+    'numToStr/Comment.nvim',
+    event = 'VeryLazy',
+    dependencies = { 'JoosepAlviste/nvim-ts-context-commentstring' },
+    config = function()
+      require('Comment').setup({
+        pre_hook = require('ts_context_commentstring.integrations.comment_nvim').create_pre_hook(),
+      })
+    end,
+  },
+  {
+    'folke/trouble.nvim',
+    dependencies = { 'nvim-tree/nvim-web-devicons' },
+    cmd = 'Trouble',
+    keys = {
+      { '<Leader>xx', '<cmd>Trouble diagnostics toggle<cr>', desc = 'Diagnostics (Trouble)' },
+      { '<Leader>xd', '<cmd>Trouble diagnostics toggle filter.buf=0<cr>', desc = 'Buffer Diagnostics (Trouble)' },
+      { '<Leader>xl', '<cmd>Trouble loclist toggle<cr>', desc = 'Location List (Trouble)' },
+      { '<Leader>xq', '<cmd>Trouble quickfix toggle<cr>', desc = 'Quickfix List (Trouble)' },
+    },
+    opts = {},
+  },
+  {
+    'stevearc/conform.nvim',
+    event = 'BufWritePre',
+    cmd = 'ConformInfo',
+    opts = {
+      formatters_by_ft = {
+        javascript = { 'prettier' },
+        typescript = { 'prettier' },
+        javascriptreact = { 'prettier' },
+        typescriptreact = { 'prettier' },
+        json = { 'prettier' },
+        html = { 'prettier' },
+        css = { 'prettier' },
+        markdown = { 'prettier' },
+        go = { 'goimports', 'gofmt' },
+      },
+      format_on_save = {
+        timeout_ms = 500,
+        lsp_format = 'fallback',
+      },
+    },
+  },
+
+  -- Neovim native plugins
+  { 'nvim-lua/plenary.nvim', lazy = true },
+  {
+    'nvim-telescope/telescope.nvim',
+    dependencies = { 'nvim-lua/plenary.nvim' },
+    cmd = 'Telescope',
+    keys = {
+      {
+        '<Leader>ff',
+        function()
+          require('telescope.builtin').find_files({ hidden = true })
+        end,
+        desc = 'Find files',
+      },
+      { '<Leader>fg', '<cmd>Telescope live_grep<cr>', desc = 'Live grep' },
+      { '<Leader>fb', '<cmd>Telescope buffers<cr>', desc = 'Buffers' },
+      { '<Leader>fh', '<cmd>Telescope help_tags<cr>', desc = 'Help tags' },
+    },
+    opts = {
+      defaults = {
+        hidden = true,
+        vimgrep_arguments = {
+          'rg',
+          '--color=never',
+          '--no-heading',
+          '--with-filename',
+          '--line-number',
+          '--column',
+          '--smart-case',
+          '--hidden',
+          '--glob', '!**/.git/*',
+        },
+        file_ignore_patterns = { 'node_modules', '^%.git/', 'dist/', 'build/' },
+      },
+    },
+  },
+  {
+    'nvim-treesitter/nvim-treesitter',
+    branch = 'main',
+    lazy = false,
+    build = ':TSUpdate',
+    config = function()
+      -- On the 'main' branch, setup() only takes install_dir; highlighting
+      -- and indent are enabled per buffer below. Parsers need tree-sitter-cli.
+      local ts = require('nvim-treesitter')
+      ts.install({
+        "bash", "css", "dockerfile", "go", "gomod", "gosum", "gowork",
+        "gitignore", "git_rebase", "graphql", "html", "javascript",
+        "jsdoc", "json", "lua", "markdown", "markdown_inline", "regex",
+        "scss", "tsx", "typescript", "vim", "yaml"
+      })
+
+      vim.api.nvim_create_autocmd('FileType', {
+        callback = function(args)
+          if pcall(vim.treesitter.start, args.buf) then
+            vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+          end
+        end,
+      })
+    end,
+  },
+})
 
 -- Options
 vim.opt.backup = false
-vim.opt.laststatus = 2
 vim.opt.autowrite = true
 vim.opt.ruler = true
 vim.opt.timeoutlen = 500
 vim.opt.hidden = true
-vim.opt.binary = true
 vim.opt.incsearch = true
 vim.opt.synmaxcol = 256
 vim.opt.smarttab = true
@@ -155,28 +354,18 @@ map('n', '<C-j>', '<C-w>j')
 map('n', '<C-k>', '<C-w>k')
 map('n', '<C-l>', '<C-w>l')
 map('n', '<Tab>', '<C-w>w')
-map('n', '<Leader>l', ':ls<CR>')
-map('n', '<Leader>b', ':bp<CR>')
-map('n', '<Leader>f', ':bn<CR>')
-map('n', '<Leader>g', ':e#<CR>')
-map('n', '<Leader>tf', ':tabnext<CR>')
-map('n', '<Leader>tb', ':tabprev<CR>')
-map('n', '<Leader>tt', ':tabedit <Space>')
-map('n', '<Leader>tm', ':tabm <Space>')
-map('n', '<Leader>td', ':tabclose<CR>')
+map('n', '<Leader>l', ':ls<CR>', { desc = 'List buffers' })
+map('n', '<Leader>b', ':bp<CR>', { desc = 'Previous buffer' })
+map('n', '<Leader>f', ':bn<CR>', { desc = 'Next buffer' })
+map('n', '<Leader>g', ':e#<CR>', { desc = 'Alternate buffer' })
+map('n', '<Leader>tf', ':tabnext<CR>', { desc = 'Next tab' })
+map('n', '<Leader>tb', ':tabprev<CR>', { desc = 'Previous tab' })
+map('n', '<Leader>tt', ':tabedit <Space>', { desc = 'New tab' })
+map('n', '<Leader>tm', ':tabm <Space>', { desc = 'Move tab' })
+map('n', '<Leader>td', ':tabclose<CR>', { desc = 'Close tab' })
 map('n', '<C-y>', '"+y')
 map('v', '<C-y>', '"+y')
-local builtin = require('telescope.builtin')
-map('n', '<Leader>ff', function() 
-  builtin.find_files({ hidden = true })
-end)
-map('n', '<Leader>fg', '<cmd>Telescope live_grep<cr>')
-map('n', '<Leader>fb', '<cmd>Telescope buffers<cr>')
-map('n', '<Leader>fh', '<cmd>Telescope help_tags<cr>')
-map('n', '<Leader>ss', [[:let _s=@/ | %s/\s\+$//e | let @/=_s |<CR>]], { silent = true })
-map('n', '<C-n>', ':NvimTreeToggle<CR>')
-map('n', '<S-h>', ':BufferLineCyclePrev<CR>')
-map('n', '<S-l>', ':BufferLineCycleNext<CR>')
+map('n', '<Leader>ss', [[:let _s=@/ | %s/\s\+$//e | let @/=_s |<CR>]], { silent = true, desc = 'Strip trailing whitespace' })
 
 -- LSP keymaps
 map('n', 'gd', vim.lsp.buf.definition, { desc = 'Go to definition' })
@@ -186,36 +375,12 @@ map('n', 'K', vim.lsp.buf.hover, { desc = 'Hover documentation' })
 map('n', '<Leader>rn', vim.lsp.buf.rename, { desc = 'Rename symbol' })
 map('n', '<Leader>ca', vim.lsp.buf.code_action, { desc = 'Code actions' })
 map('n', '<Leader>d', vim.diagnostic.open_float, { desc = 'Show diagnostics' })
-map('n', '[d', vim.diagnostic.goto_prev, { desc = 'Previous diagnostic' })
-map('n', ']d', vim.diagnostic.goto_next, { desc = 'Next diagnostic' })
 
--- Trouble keymaps
-map('n', '<Leader>xx', '<cmd>Trouble diagnostics toggle<cr>', { desc = 'Diagnostics (Trouble)' })
-map('n', '<Leader>xd', '<cmd>Trouble diagnostics toggle filter.buf=0<cr>', { desc = 'Buffer Diagnostics (Trouble)' })
-map('n', '<Leader>xl', '<cmd>Trouble loclist toggle<cr>', { desc = 'Location List (Trouble)' })
-map('n', '<Leader>xq', '<cmd>Trouble quickfix toggle<cr>', { desc = 'Quickfix List (Trouble)' })
-
--- Formatter setup (Prettier for JS/TS, gofmt/goimports for Go)
-require('conform').setup({
-  formatters_by_ft = {
-    javascript = { 'prettier' },
-    typescript = { 'prettier' },
-    javascriptreact = { 'prettier' },
-    typescriptreact = { 'prettier' },
-    json = { 'prettier' },
-    html = { 'prettier' },
-    css = { 'prettier' },
-    markdown = { 'prettier' },
-    go = { 'goimports', 'gofmt' },
-  },
-  format_on_save = {
-    timeout_ms = 500,
-    lsp_fallback = true,
-  },
-})
-
--- Trouble setup for diagnostics
-require('trouble').setup {}
+-- Inlay hints
+vim.lsp.inlay_hint.enable(true)
+map('n', '<Leader>ih', function()
+  vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled())
+end, { desc = 'Toggle inlay hints' })
 
 local capabilities = require('cmp_nvim_lsp').default_capabilities()
 
@@ -299,52 +464,6 @@ if vim.fn.executable('gopls') == 1 then
   })
   vim.lsp.enable('gopls')
 end
-
-local cmp = require('cmp')
-local luasnip_ok, luasnip = pcall(require, 'luasnip')
-
-cmp.setup {
-  snippet = {
-    expand = function(args)
-      if luasnip_ok then
-        luasnip.lsp_expand(args.body)
-      end
-    end,
-  },
-  mapping = cmp.mapping.preset.insert({
-    ['<C-b>'] = cmp.mapping.scroll_docs(-4),
-    ['<C-f>'] = cmp.mapping.scroll_docs(4),
-    ['<C-Space>'] = cmp.mapping.complete(),
-    ['<CR>'] = cmp.mapping.confirm({ select = true }),
-    ['<Tab>'] = cmp.mapping.select_next_item(),
-    ['<S-Tab>'] = cmp.mapping.select_prev_item(),
-  }),
-  sources = cmp.config.sources({
-    { name = 'copilot' },
-    { name = 'nvim_lsp' },
-  }, {
-    { name = 'buffer' },
-    { name = 'path' },
-  })
-}
-
-require('telescope').setup{
-  defaults = {
-    hidden = true,
-    vimgrep_arguments = {
-      'rg',
-      '--color=never',
-      '--no-heading',
-      '--with-filename',
-      '--line-number',
-      '--column',
-      '--smart-case',
-      '--hidden',
-      '--glob', "!**/.git/*"
-    },
-    file_ignore_patterns = { 'node_modules', '^%.git/', 'dist/', 'build/' },
-  }
-}
 
 vim.api.nvim_create_autocmd('BufNewFile', {
   pattern = '*.razor',
