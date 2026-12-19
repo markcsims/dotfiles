@@ -56,29 +56,26 @@ require('lazy').setup({
   { 'nvim-telescope/telescope.nvim' },
   {
       'nvim-treesitter/nvim-treesitter',
-      branch='main',
+      branch = 'main',
+      lazy = false,
       build = ':TSUpdate',
       config = function()
+        -- On the 'main' branch, setup() only takes install_dir; highlighting
+        -- and indent are enabled per buffer below. Parsers need tree-sitter-cli.
         local ts = require('nvim-treesitter')
-
-        ts.setup({
-          -- auto_install is still supported here
-          auto_install = true,
-          highlight = {
-            enable = true,
-            -- additional_vim_regex_highlighting is largely deprecated/defaulted in main
-          },
-          indent = {
-            enable = true,
-          },
-        })
-
-        -- In the new 'main' branch, use .install() instead of ensure_installed
         ts.install({
           "bash", "css", "dockerfile", "go", "gomod", "gosum", "gowork",
           "gitignore", "git_rebase", "graphql", "html", "javascript",
-          "jsdoc", "json", "lua", "markdown", "regex", "scss", "tsx",
-          "typescript", "vim", "yaml"
+          "jsdoc", "json", "lua", "markdown", "markdown_inline", "regex",
+          "scss", "tsx", "typescript", "vim", "yaml"
+        })
+
+        vim.api.nvim_create_autocmd('FileType', {
+          callback = function(args)
+            if pcall(vim.treesitter.start, args.buf) then
+              vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+            end
+          end,
         })
       end
    },
