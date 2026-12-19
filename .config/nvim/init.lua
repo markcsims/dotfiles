@@ -103,9 +103,6 @@ require('lualine').setup {
   extensions = {'nvim-tree', 'quickfix', 'fugitive'}
 }
 
--- Suppress lspconfig deprecation warnings
-vim.deprecate = function() end
-
 -- Options
 vim.opt.backup = false
 vim.opt.laststatus = 2
