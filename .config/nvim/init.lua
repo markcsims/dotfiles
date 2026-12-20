@@ -254,7 +254,43 @@ require('lazy').setup({
   -- Neovim native plugins
   { 'nvim-lua/plenary.nvim', lazy = true },
   {
+    'folke/snacks.nvim',
+    priority = 1000,
+    lazy = false,
+    ---@type snacks.Config
+    opts = {
+      picker = { enabled = true },
+    },
+    keys = {
+      { '<Leader>ff', function() Snacks.picker.files({ hidden = true }) end, desc = 'Find files' },
+      { '<Leader>fg', function() Snacks.picker.grep({ hidden = true }) end, desc = 'Live grep' },
+      { '<Leader>fb', function() Snacks.picker.buffers() end, desc = 'Buffers' },
+      { '<Leader>fh', function() Snacks.picker.help() end, desc = 'Help tags' },
+      { '<Leader>fr', function() Snacks.picker.recent() end, desc = 'Recent files' },
+      { '<Leader>fd', function() Snacks.picker.diagnostics() end, desc = 'Diagnostics' },
+      { '<Leader>fs', function() Snacks.picker.lsp_symbols() end, desc = 'LSP symbols' },
+      { '<Leader>fS', function() Snacks.picker.lsp_workspace_symbols() end, desc = 'LSP workspace symbols' },
+      { 'gr', function() Snacks.picker.lsp_references() end, nowait = true, desc = 'Find references' },
+    },
+  },
+  {
+    'stevearc/oil.nvim',
+    lazy = false,
+    dependencies = { 'nvim-tree/nvim-web-devicons' },
+    keys = {
+      { '-', '<cmd>Oil<cr>', desc = 'Open parent directory' },
+    },
+    opts = {
+      default_file_explorer = true,
+      view_options = {
+        show_hidden = true,
+      },
+    },
+  },
+  -- Replaced by snacks.nvim picker; set enabled = true to switch back
+  {
     'nvim-telescope/telescope.nvim',
+    enabled = false,
     dependencies = { 'nvim-lua/plenary.nvim' },
     cmd = 'Telescope',
     keys = {
@@ -379,7 +415,6 @@ map('n', '<Leader>ss', [[:let _s=@/ | %s/\s\+$//e | let @/=_s |<CR>]], { silent 
 
 -- LSP keymaps
 map('n', 'gd', vim.lsp.buf.definition, { desc = 'Go to definition' })
-map('n', 'gr', vim.lsp.buf.references, { desc = 'Find references' })
 map('n', 'gi', vim.lsp.buf.implementation, { desc = 'Go to implementation' })
 map('n', 'K', vim.lsp.buf.hover, { desc = 'Hover documentation' })
 map('n', '<Leader>rn', vim.lsp.buf.rename, { desc = 'Rename symbol' })
