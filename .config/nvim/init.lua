@@ -127,7 +127,6 @@ require('lazy').setup({
 
   -- LSP and completion
   { 'neovim/nvim-lspconfig' },
-  { 'hrsh7th/cmp-nvim-lsp' },
   {
     'zbirenbaum/copilot.lua',
     -- Create ~/.config/nvim/.no-copilot to disable Copilot on a machine
@@ -150,54 +149,56 @@ require('lazy').setup({
           },
         },
       })
+
+      -- Hide Copilot ghost text while the blink.cmp menu is open
+      vim.api.nvim_create_autocmd('User', {
+        pattern = 'BlinkCmpMenuOpen',
+        callback = function()
+          vim.b.copilot_suggestion_hidden = true
+        end,
+      })
+      vim.api.nvim_create_autocmd('User', {
+        pattern = 'BlinkCmpMenuClose',
+        callback = function()
+          vim.b.copilot_suggestion_hidden = false
+        end,
+      })
     end,
   },
   {
-    'hrsh7th/nvim-cmp',
-    event = 'InsertEnter',
-    dependencies = {
-      'hrsh7th/cmp-buffer',
-      'hrsh7th/cmp-path',
-      'hrsh7th/cmp-cmdline',
-      { 'L3MON4D3/LuaSnip', build = 'make install_jsregexp' },
-      'saadparwaiz1/cmp_luasnip',
-    },
-    config = function()
-      local cmp = require('cmp')
-      local luasnip_ok, luasnip = pcall(require, 'luasnip')
-
-      cmp.setup({
-        snippet = {
-          expand = function(args)
-            if luasnip_ok then
-              luasnip.lsp_expand(args.body)
-            end
-          end,
+    'saghen/blink.cmp',
+    version = '1.*',
+    event = { 'InsertEnter', 'CmdlineEnter', 'BufReadPre', 'BufNewFile' },
+    ---@module 'blink.cmp'
+    ---@type blink.cmp.Config
+    opts = {
+      keymap = {
+        preset = 'enter',
+        ['<Tab>'] = { 'select_next', 'snippet_forward', 'fallback' },
+        ['<S-Tab>'] = { 'select_prev', 'snippet_backward', 'fallback' },
+      },
+      appearance = {
+        nerd_font_variant = 'mono',
+      },
+      completion = {
+        documentation = {
+          auto_show = true,
+          auto_show_delay_ms = 200,
         },
-        mapping = cmp.mapping.preset.insert({
-          ['<C-b>'] = cmp.mapping.scroll_docs(-4),
-          ['<C-f>'] = cmp.mapping.scroll_docs(4),
-          ['<C-Space>'] = cmp.mapping.complete(),
-          ['<CR>'] = cmp.mapping.confirm({ select = true }),
-          ['<Tab>'] = cmp.mapping.select_next_item(),
-          ['<S-Tab>'] = cmp.mapping.select_prev_item(),
-        }),
-        sources = cmp.config.sources({
-          { name = 'nvim_lsp' },
-        }, {
-          { name = 'buffer' },
-          { name = 'path' },
-        }),
-      })
-
-      -- Hide Copilot ghost text while the completion menu is open
-      cmp.event:on('menu_opened', function()
-        vim.b.copilot_suggestion_hidden = true
-      end)
-      cmp.event:on('menu_closed', function()
-        vim.b.copilot_suggestion_hidden = false
-      end)
-    end,
+      },
+      signature = { enabled = true },
+      cmdline = {
+        enabled = true,
+        completion = {
+          menu = { auto_show = true },
+        },
+      },
+      sources = {
+        default = { 'lsp', 'path', 'snippets', 'buffer' },
+      },
+      fuzzy = { implementation = 'prefer_rust_with_warning' },
+    },
+    opts_extend = { 'sources.default' },
   },
 
   -- TypeScript/JavaScript enhancements
@@ -398,10 +399,7 @@ map('n', '<Leader>ih', function()
   vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled())
 end, { desc = 'Toggle inlay hints' })
 
-local capabilities = require('cmp_nvim_lsp').default_capabilities()
-
--- Shared defaults for every language server
-vim.lsp.config('*', { capabilities = capabilities })
+-- Shared defaults for every language server (blink.cmp supplies extended LSP capabilities)
 
 -- TypeScript/JavaScript LSP with enhanced settings
 if vim.fn.executable('typescript-language-server') == 1 then
