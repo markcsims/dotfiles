@@ -60,7 +60,6 @@ require('lazy').setup({
     'tpope/vim-fugitive',
     cmd = { 'Git', 'G', 'Gdiffsplit', 'Gvdiffsplit', 'Gread', 'Gwrite', 'Ggrep', 'GMove', 'GDelete', 'GBrowse', 'Gclog' },
   },
-  { 'matze/vim-move', event = 'VeryLazy' },
   {
     'lewis6991/gitsigns.nvim',
     event = { 'BufReadPre', 'BufNewFile' },
