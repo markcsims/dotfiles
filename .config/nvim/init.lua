@@ -190,6 +190,8 @@ require('lazy').setup({
         enabled = true,
         completion = {
           menu = { auto_show = true },
+          -- Nothing preselected, so the first Tab picks the first item
+          list = { selection = { preselect = false } },
         },
       },
       sources = {
