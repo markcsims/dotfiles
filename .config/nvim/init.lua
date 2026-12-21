@@ -252,7 +252,6 @@ require('lazy').setup({
   },
 
   -- Neovim native plugins
-  { 'nvim-lua/plenary.nvim', lazy = true },
   {
     'folke/snacks.nvim',
     priority = 1000,
@@ -274,41 +273,6 @@ require('lazy').setup({
     },
   },
   -- Replaced by snacks.nvim picker; set enabled = true to switch back
-  {
-    'nvim-telescope/telescope.nvim',
-    enabled = false,
-    dependencies = { 'nvim-lua/plenary.nvim' },
-    cmd = 'Telescope',
-    keys = {
-      {
-        '<Leader>ff',
-        function()
-          require('telescope.builtin').find_files({ hidden = true })
-        end,
-        desc = 'Find files',
-      },
-      { '<Leader>fg', '<cmd>Telescope live_grep<cr>', desc = 'Live grep' },
-      { '<Leader>fb', '<cmd>Telescope buffers<cr>', desc = 'Buffers' },
-      { '<Leader>fh', '<cmd>Telescope help_tags<cr>', desc = 'Help tags' },
-    },
-    opts = {
-      defaults = {
-        hidden = true,
-        vimgrep_arguments = {
-          'rg',
-          '--color=never',
-          '--no-heading',
-          '--with-filename',
-          '--line-number',
-          '--column',
-          '--smart-case',
-          '--hidden',
-          '--glob', '!**/.git/*',
-        },
-        file_ignore_patterns = { 'node_modules', '^%.git/', 'dist/', 'build/' },
-      },
-    },
-  },
   {
     'nvim-treesitter/nvim-treesitter',
     branch = 'main',
