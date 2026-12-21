@@ -108,7 +108,6 @@ require('lazy').setup({
       preset = 'modern',
       spec = {
         { '<Leader>h', group = 'Git hunks' },
-        { '<Leader>i', group = 'Inlay hints' },
         { '<Leader>t', group = 'Tabs' },
         { '<Leader>x', group = 'Trouble' },
       },
@@ -354,6 +353,9 @@ map('n', '<C-l>', '<C-w>l')
 map('n', '<Leader>w', '<C-w>w', { desc = 'Next window' })
 -- Tab also switches windows (this shadows Ctrl+i jump-forward; Ctrl+o still goes back)
 map('n', '<Tab>', '<C-w>w', { desc = 'Next window' })
+-- Jump list: Tab shadows Ctrl+i, so back/forward also on \\o and \\i
+map('n', '<Leader>o', '<C-o>', { desc = 'Jump back' })
+map('n', '<Leader>i', '<C-i>', { desc = 'Jump forward' })
 map('n', '<Leader>l', ':ls<CR>', { desc = 'List buffers' })
 map('n', '<Leader>b', ':bp<CR>', { desc = 'Previous buffer' })
 map('n', '<Leader>f', ':bn<CR>', { desc = 'Next buffer' })
@@ -375,9 +377,9 @@ map('n', '<Leader>rn', vim.lsp.buf.rename, { desc = 'Rename symbol' })
 map('n', '<Leader>ca', vim.lsp.buf.code_action, { desc = 'Code actions' })
 map('n', '<Leader>d', vim.diagnostic.open_float, { desc = 'Show diagnostics' })
 
--- Inlay hints (off by default; <leader>ih toggles)
+-- Inlay hints (off by default; <leader>th toggles)
 vim.lsp.inlay_hint.enable(false)
-map('n', '<Leader>ih', function()
+map('n', '<Leader>th', function()
   vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled())
 end, { desc = 'Toggle inlay hints' })
 
